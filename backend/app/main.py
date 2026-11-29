@@ -483,7 +483,7 @@ async def lifespan(app: FastAPI):
     )
     await app.state.knowledge_graph.start()
     app.state.outbox_worker = None
-    if settings.environment != "production":
+    if settings.outbox_worker_enabled:
         app.state.outbox_worker = OutboxWorker(app.state.session_factory)
         await app.state.outbox_worker.start()
     yield

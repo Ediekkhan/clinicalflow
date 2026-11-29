@@ -56,7 +56,7 @@ def test_end_to_end_patient_journey(monkeypatch):
         "first_name": "New",
         "last_name": "Patient",
         "phone": patient_phone,
-        "email": None,
+        "email": f"patient-{uuid4().hex[:8]}@example.org",
         "country": "TestLand",
         "region": "TestRegion",
         "password": "PatientPass1",
@@ -76,17 +76,26 @@ def test_end_to_end_patient_journey(monkeypatch):
         r = client.post("/api/v1/signup/patient", json=payload)
         assert r.status_code == 201, r.text
         body = r.json()
-        assert body["status"] == "PHONE_VERIFICATION_REQUIRED"
+        assert body["status"] == "EMAIL_VERIFICATION_REQUIRED"
         application_id = body["id"]
 
         # verify (OTP will be 123456 due to monkeypatch), endpoint will also set session cookies
-        verify_resp = client.post("/api/v1/signup/verify-phone", json={"application_id": application_id, "code": "123456"})
+        verify_resp = client.post("/api/v1/signup/verify-email", json={"application_id": application_id, "code": "123456"})
         assert verify_resp.status_code == 200, verify_resp.text
         vbody = verify_resp.json()
         assert vbody["status"] == "ACTIVE"
         # ensure the verify endpoint attempted to create session cookies by accessing the profile
         me = client.get("/api/v1/auth/patient/me")
         assert me.status_code == 200, me.text
+
+        # The verified account can establish a fresh session through the normal
+        # login route; activation does not depend on the verification cookie.
+        client.cookies.clear()
+        login = client.post(
+            "/api/v1/auth/patient/login",
+            json={"phone": patient_phone, "password": "PatientPass1"},
+        )
+        assert login.status_code == 200, login.text
 
         # create a ticket (triage)
         ticket_payload = {"customer_phone": patient_phone, "raw_intake_text": symptom_text, "channel": "WEB"}

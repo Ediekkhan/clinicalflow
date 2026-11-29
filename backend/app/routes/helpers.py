@@ -18,7 +18,7 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
-from sqlalchemy import delete, func, or_, select, text
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -109,6 +109,7 @@ from app.schemas import (
     SignupApplicationCreate,
     SignupApplicationResponse,
     SignupInvitationValidateRequest,
+    SignupVerificationResendRequest,
     SignupVerificationRequest,
     SlotLockRequest,
     TicketCreate,
@@ -1251,7 +1252,7 @@ SIGNUP_ONBOARDING_TYPES = {
     "platform-admin": "INVITATION_ONLY",
 }
 SIGNUP_PENDING_STATUSES = {
-    "patient": "PHONE_VERIFICATION_REQUIRED",
+    "patient": "EMAIL_VERIFICATION_REQUIRED",
     "specialist": "PENDING_HOSPITAL_APPROVAL",
     "hospital": "PENDING_FACILITY_VERIFICATION",
     "clinic": "PENDING_FACILITY_VERIFICATION",
@@ -1401,7 +1402,14 @@ def _validate_signup(
     role: str, payload: SignupApplicationCreate, invitation: StaffInvitation | None
 ) -> None:
     required = {
-        "patient": ("first_name", "last_name", "phone", "password", "date_of_birth"),
+        "patient": (
+            "first_name",
+            "last_name",
+            "phone",
+            "email",
+            "password",
+            "date_of_birth",
+        ),
         "specialist": (
             "full_name",
             "phone",
@@ -1774,7 +1782,7 @@ async def _create_signup(
         session.add(
             ApplicationReviewHistory(
                 signup_application_id=application.id,
-                previous_status="PHONE_VERIFICATION_REQUIRED",
+                previous_status="EMAIL_VERIFICATION_REQUIRED",
                 new_status="ACTIVE",
             )
         )
@@ -1783,7 +1791,7 @@ async def _create_signup(
         session.add(
             VerificationEvent(
                 signup_application_id=application.id,
-                event_type="PHONE_OTP",
+                event_type="EMAIL_OTP",
                 status="PENDING",
                 token_hash=token_hash(verification_code),
                 expires_at=utc_now() + timedelta(minutes=10),
@@ -1794,14 +1802,15 @@ async def _create_signup(
                 tenant_id=uuid.UUID(settings.operational_tenant_id),
                 aggregate_type="SignupApplication",
                 aggregate_id=application.id,
-                event_type="patient.phone_verification_requested",
+                event_type="patient.email_verification_requested",
                 recipient_user_id=None,
                 payload_json=json.dumps(
                     {
-                        "channel": "SMS",
-                        "recipient": payload.phone,
+                        "channel": "EMAIL",
+                        "recipient": payload.email,
                         "message": f"Your ClinicalFlow verification code is {verification_code}. It expires in 10 minutes.",
-                        "subject": "ClinicalFlow phone verification",
+                        "subject": "Verify your ClinicalFlow email",
+                        "sender": settings.email_from_address,
                     }
                 ),
                 classification="RESTRICTED",
@@ -2081,12 +2090,14 @@ async def _verify_patient(
         known_allergies=data.get("data", {}).get("known_allergies"),
         current_medications=data.get("data", {}).get("current_medications"),
         card_number=f"SV-{secrets.token_hex(5).upper()}",
-        phone_verified_at=utc_now(),
+        phone_verified_at=utc_now() if event_type == "PHONE_OTP" else None,
+        email_verified_at=utc_now() if event_type == "EMAIL_OTP" else None,
         is_active=True,
     )
     session.add(account)
     await session.flush()
     await ensure_patient_registry(session, account)
+    previous_status = application.status
     application.account_id, application.status = account.id, "ACTIVE"
     event.status, event.completed_at = "VERIFIED", utc_now()
     for consent in (
@@ -2104,7 +2115,7 @@ async def _verify_patient(
     session.add(
         ApplicationReviewHistory(
             signup_application_id=application.id,
-            previous_status="PHONE_VERIFICATION_REQUIRED",
+            previous_status=previous_status,
             new_status="ACTIVE",
         )
     )

@@ -372,6 +372,10 @@ class SignupVerificationRequest(BaseModel):
     code: str = Field(min_length=4, max_length=12)
 
 
+class SignupVerificationResendRequest(BaseModel):
+    application_id: UUID
+
+
 class SignupInvitationValidateRequest(BaseModel):
     token: str = Field(min_length=8, max_length=512)
     role: Literal["specialist", "nurse", "government", "platform-admin"]

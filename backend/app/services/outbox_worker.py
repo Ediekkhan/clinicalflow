@@ -9,7 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import OutboxEvent
-from app.services.provider_adapters import ProviderNotConfigured, provider_registry
+from app.services.provider_adapters import (
+    ProviderNotConfigured,
+    provider_payload,
+    provider_registry,
+)
 
 
 class OutboxWorker:
@@ -70,8 +74,18 @@ class OutboxWorker:
                 if provider is None:
                     raise ProviderNotConfigured(f"Unsupported delivery channel: {channel}")
                 await provider.deliver(
-                    recipient=str(payload.get("recipient") or event.recipient_user_id or ""),
-                    payload=dict(payload.get("message") or {}),
+                    recipient=str(
+                        payload.get("recipient") or event.recipient_user_id or ""
+                    ),
+                    payload=provider_payload(
+                        channel,
+                        recipient=str(
+                            payload.get("recipient") or event.recipient_user_id or ""
+                        ),
+                        message=str(payload.get("message") or ""),
+                        subject=payload.get("subject"),
+                        sender=payload.get("sender"),
+                    ),
                     idempotency_key=str(event.id),
                 )
             event.status = "PROCESSED"

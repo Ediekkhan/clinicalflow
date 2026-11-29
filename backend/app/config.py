@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     payment_success_url: str = ""
     payment_cancel_url: str = ""
     worker_concurrency: int = 1
+    outbox_worker_enabled: bool = True
     worker_poll_interval_seconds: float = 2.0
     worker_max_attempts: int = 8
     worker_dead_letter_alert_threshold: int = 1

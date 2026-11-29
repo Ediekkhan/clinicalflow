@@ -36,7 +36,7 @@ def test_patient_self_registration_is_fixed_to_patient_and_requires_verification
         body = response.json()
         assert body["application_type"] == "patient"
         assert body["onboarding_type"] == "PUBLIC_SELF_REGISTRATION"
-        assert body["status"] == "PHONE_VERIFICATION_REQUIRED"
+        assert body["status"] == "EMAIL_VERIFICATION_REQUIRED"
         assert body["dashboard_path"] is None
         status = client.get(f"/api/v1/signup/status/{body['id']}")
     assert status.status_code == 200
