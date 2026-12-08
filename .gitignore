@@ -45,3 +45,4 @@ Thumbs.db
 .vercel-legacy
 .env*
 compose.local.yml
+scripts/generate_management_docx.py

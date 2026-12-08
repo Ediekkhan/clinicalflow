@@ -18,6 +18,7 @@ test('patient can log in and reach the authenticated dashboard', async ({ page }
   const authResponse = page.waitForResponse((response) => response.url().includes('/api/v1/auth/patient/login'));
   await page.getByRole('button', { name: 'Sign In' }).click();
   expect((await authResponse).ok()).toBeTruthy();
+  expect((await page.context().cookies()).some((cookie) => cookie.name === 'cf_session')).toBeTruthy();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText(/Welcome back/)).toBeVisible();
   await page.goto('/my-visit');

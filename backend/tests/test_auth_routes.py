@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.main import app
+from app.services.auth_service import ACCESS_COOKIE, REFRESH_COOKIE
 
 
 def test_patient_login_returns_profile_and_session_like_response() -> None:
@@ -16,8 +17,10 @@ def test_patient_login_returns_profile_and_session_like_response() -> None:
         )
 
         assert response.status_code == 200
-        assert "__Host-cf_session" in response.cookies
-        assert "__Host-cf_refresh_token" in response.cookies
+        assert ACCESS_COOKIE in response.cookies
+        assert REFRESH_COOKIE in response.cookies
+        assert ACCESS_COOKIE == "cf_session"
+        assert REFRESH_COOKIE == "cf_refresh_token"
         profile = client.get("/api/v1/auth/patient/me")
 
     payload = response.json()
@@ -47,9 +50,9 @@ def test_refresh_rotates_session_and_logout_revokes_it() -> None:
             "/api/v1/auth/patient/login",
             json={"phone": "+2348012345678", "password": "Password123!"},
         )
-        old_refresh = login.cookies["__Host-cf_refresh_token"]
+        old_refresh = login.cookies[REFRESH_COOKIE]
         refreshed = client.post("/api/v1/auth/refresh")
-        new_refresh = refreshed.cookies["__Host-cf_refresh_token"]
+        new_refresh = refreshed.cookies[REFRESH_COOKIE]
         logged_out = client.post("/api/v1/auth/logout")
         profile = client.get("/api/v1/auth/patient/me")
 

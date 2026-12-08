@@ -39,8 +39,20 @@ async def logout_auth(
         authenticated[1].revoked_at = utc_now()
         authenticated[1].revoked_reason = "LOGOUT"
         await session.commit()
-    response.delete_cookie(ACCESS_COOKIE, path="/")
-    response.delete_cookie(REFRESH_COOKIE, path="/")
+    response.delete_cookie(
+        ACCESS_COOKIE,
+        path="/",
+        secure=settings.auth_cookie_secure,
+        httponly=True,
+        samesite=settings.auth_cookie_samesite,
+    )
+    response.delete_cookie(
+        REFRESH_COOKIE,
+        path="/",
+        secure=settings.auth_cookie_secure,
+        httponly=True,
+        samesite=settings.auth_cookie_samesite,
+    )
     _delete_legacy_auth_cookies(response)
     response.status_code = 204
     return response
@@ -66,8 +78,20 @@ async def logout_all_auth(
         auth_session.revoked_at = now
         auth_session.revoked_reason = "LOGOUT_ALL"
     await session.commit()
-    response.delete_cookie(ACCESS_COOKIE, path="/")
-    response.delete_cookie(REFRESH_COOKIE, path="/")
+    response.delete_cookie(
+        ACCESS_COOKIE,
+        path="/",
+        secure=settings.auth_cookie_secure,
+        httponly=True,
+        samesite=settings.auth_cookie_samesite,
+    )
+    response.delete_cookie(
+        REFRESH_COOKIE,
+        path="/",
+        secure=settings.auth_cookie_secure,
+        httponly=True,
+        samesite=settings.auth_cookie_samesite,
+    )
     _delete_legacy_auth_cookies(response)
     response.status_code = 204
     return response

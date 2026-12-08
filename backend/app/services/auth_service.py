@@ -18,8 +18,10 @@ from app.models import (
 )
 from app.services.supabase_auth import account_for_supabase_token
 
-ACCESS_COOKIE = "__Host-cf_session"
-REFRESH_COOKIE = "__Host-cf_refresh_token"
+ACCESS_COOKIE = "__Host-cf_session" if settings.auth_cookie_secure else "cf_session"
+REFRESH_COOKIE = (
+    "__Host-cf_refresh_token" if settings.auth_cookie_secure else "cf_refresh_token"
+)
 PASSWORD_ITERATIONS = 600_000
 
 

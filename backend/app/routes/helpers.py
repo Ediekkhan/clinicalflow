@@ -1994,20 +1994,7 @@ async def _create_signup(
             )
     await session.commit()
     if issued:
-        response.set_cookie(
-            ACCESS_COOKIE,
-            issued.access_token,
-            httponly=True,
-            samesite="lax",
-            secure=settings.environment == "production",
-        )
-        response.set_cookie(
-            REFRESH_COOKIE,
-            issued.refresh_token,
-            httponly=True,
-            samesite="lax",
-            secure=settings.environment == "production",
-        )
+        _set_session_cookies(response, issued.access_token, issued.refresh_token)
     return SignupApplicationResponse(
         id=application.id,
         reference=application.reference,

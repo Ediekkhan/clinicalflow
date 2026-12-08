@@ -26,7 +26,11 @@ export function proxy(request: NextRequest) {
   const portal = protectedPortals.find(({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (!portal) return NextResponse.next();
 
-  const session = request.cookies.get('__Host-cf_session')?.value;
+  const session =
+    request.cookies.get('__Host-cf_session')?.value ??
+    (process.env.NODE_ENV === 'development'
+      ? request.cookies.get('cf_session')?.value
+      : undefined);
   if (session) return NextResponse.next();
 
   const loginUrl = request.nextUrl.clone();

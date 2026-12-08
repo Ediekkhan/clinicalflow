@@ -9,6 +9,7 @@ os.environ["APP_ENVIRONMENT"] = "test"
 os.environ["ENABLE_TEST_FIXTURES"] = "true"
 os.environ["ENABLE_DEMO_CONTENT"] = "true"
 os.environ["AUTO_CREATE_SCHEMA"] = "true"
+os.environ["AUTH_COOKIE_SECURE"] = "false"
 os.environ["DATABASE_URL"] = (
     f"sqlite+aiosqlite:////tmp/clinicalflow-pytest-{uuid4().hex}.db"
 )
